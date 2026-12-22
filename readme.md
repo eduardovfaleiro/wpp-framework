@@ -1,7 +1,5 @@
 # wpp-framework
 
-> Nome provisório. **Status:** fase de estudo e concepção, ainda sem código.
-
 Uma biblioteca em Go para construir agentes de IA que conversam no WhatsApp. O agente importa o framework, define a própria personalidade e funções, e recebe pronto todo o resto: leitura das mensagens, debounce, filas e envio.
 
 ## O problema
@@ -76,14 +74,3 @@ A ideia nasce de um projeto real, em que um agente acompanha cerca de 200 grupos
 - **Ser um motor de WhatsApp.** O framework usa um motor existente.
 - **Definir a personalidade do agente.** Isso é de cada projeto.
 - **Garantir que não haverá banimento.** Controlar o ritmo de envio reduz o risco, mas não o elimina.
-
-## Perguntas em aberto
-
-Pontos para estudar e decidir antes de começar o desenvolvimento:
-
-- [ ] **Motores:** além do WAHA, quais serão suportados? Qual vem primeiro?
-- [ ] **Debounce em grupos:** juntar as mensagens por pessoa ou pela conversa inteira?
-- [ ] **Ponteiro de leitura:** avança quando o agente lê ou só quando termina de processar? O que acontece se o programa cair no meio?
-- [ ] **Concorrência:** quantas conversas podem ser processadas ao mesmo tempo?
-- [ ] **Envio:** qual ritmo é seguro? O limite vale por número, por grupo ou pelos dois?
-- [ ] **Histórico:** quanto da conversa é guardado e entregue ao agente?

@@ -10,6 +10,9 @@ import (
 // inválido ou conta fora do grupo), então tentar de novo é inútil.
 var ErrSendRefused = errors.New("whatsapp refused the message")
 
+// ErrFileTooLarge indica que o arquivo passa do limite de download do motor.
+var ErrFileTooLarge = errors.New("file too large")
+
 // Engine recebe e envia mensagens do WhatsApp.
 type Engine interface {
 	// Listen conecta e chama handle a cada mensagem, até ctx ser cancelado.
@@ -17,6 +20,6 @@ type Engine interface {
 	SendText(ctx context.Context, chatID, text string) error
 	// SendDocument envia um arquivo com uma legenda, que pode ser vazia.
 	SendDocument(ctx context.Context, chatID, fileName string, data []byte, caption string) error
-	// Download devolve o conteúdo de um arquivo recebido.
+	// Download devolve o conteúdo de um arquivo recebido, ou ErrFileTooLarge.
 	Download(ctx context.Context, media *Media) ([]byte, error)
 }

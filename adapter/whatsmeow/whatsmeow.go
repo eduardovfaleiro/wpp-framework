@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"mime"
+	"net/http"
 	"path/filepath"
 
 	"go.mau.fi/whatsmeow"
@@ -30,12 +31,18 @@ type Config struct {
 	// OnQR recebe cada código de pareamento a mostrar. Só é chamada enquanto
 	// não há conta pareada.
 	OnQR func(code string)
+	// MaxFileSize é o maior arquivo que Download aceita, em bytes (0 = 64 MB).
+	// O arquivo vai inteiro para a memória, então o limite protege o programa.
+	MaxFileSize uint64
 }
+
+const defaultMaxFileSize = 64 << 20 // 64 MB
 
 // Engine recebe e envia mensagens do WhatsApp pelo whatsmeow.
 type Engine struct {
-	client *whatsmeow.Client
-	onQR   func(code string)
+	client      *whatsmeow.Client
+	onQR        func(code string)
+	maxFileSize uint64
 }
 
 // New abre a sessão. A conexão só começa em Listen.
@@ -45,7 +52,9 @@ func New(ctx context.Context, cfg Config) (*Engine, error) {
 		return nil, err
 	}
 	client := whatsmeow.NewClient(device, waLog.Stdout("WhatsApp", "WARN", true))
-	return &Engine{client: client, onQR: cfg.OnQR}, nil
+	maxFileSize := cmp.Or(cfg.MaxFileSize, defaultMaxFileSize)
+	client.SetMediaHTTPClient(limitedHTTPClient(maxFileSize))
+	return &Engine{client: client, onQR: cfg.OnQR, maxFileSize: maxFileSize}, nil
 }
 
 // Listen conecta, pareando antes se preciso, e chama handle a cada mensagem até
@@ -173,10 +182,14 @@ func (e *Engine) send(ctx context.Context, chat types.JID, msg *waE2E.Message) e
 	return err
 }
 
-// Download devolve o conteúdo de um arquivo recebido.
+// Download devolve o conteúdo de um arquivo recebido, ou wpp.ErrFileTooLarge se
+// ele passar de Config.MaxFileSize.
 func (e *Engine) Download(ctx context.Context, media *wpp.Media) ([]byte, error) {
 	if media == nil || len(media.Payload) == 0 {
 		return nil, errors.New("no file to download")
+	}
+	if media.Size > e.maxFileSize {
+		return nil, fmt.Errorf("%w: %d bytes", wpp.ErrFileTooLarge, media.Size)
 	}
 	msg := &waE2E.Message{}
 	if err := proto.Unmarshal(media.Payload, msg); err != nil {
@@ -185,5 +198,9 @@ func (e *Engine) Download(ctx context.Context, media *wpp.Media) ([]byte, error)
 	if inner := msg.GetDocumentWithCaptionMessage().GetMessage(); inner != nil {
 		msg = inner
 	}
-	return e.client.DownloadAny(ctx, msg)
+	data, err := e.client.DownloadAny(ctx, msg)
+	if _, tooLarge := errors.AsType[*http.MaxBytesError](err); tooLarge {
+		return nil, fmt.Errorf("%w: more than the declared %d bytes", wpp.ErrFileTooLarge, media.Size)
+	}
+	return data, err
 }

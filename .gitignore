@@ -1,0 +1,3 @@
+# WhatsApp session: grants access to the account, never commit.
+*.db
+*.db-*

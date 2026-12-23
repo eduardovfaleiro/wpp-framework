@@ -18,8 +18,3 @@ type Engine interface {
 	// Download devolve o conteúdo de um arquivo recebido.
 	Download(ctx context.Context, media *Media) ([]byte, error)
 }
-
-// Agent decide o que responder.
-type Agent interface {
-	Reply(ctx context.Context, messages []Message) (string, error)
-}

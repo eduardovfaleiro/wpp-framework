@@ -14,7 +14,9 @@ var ErrSendRefused = errors.New("whatsapp refused the message")
 type Engine interface {
 	// Listen conecta e chama handle a cada mensagem, até ctx ser cancelado.
 	Listen(ctx context.Context, handle func(Message)) error
-	Send(ctx context.Context, chatID, text string) error
+	SendText(ctx context.Context, chatID, text string) error
+	// SendDocument envia um arquivo com uma legenda, que pode ser vazia.
+	SendDocument(ctx context.Context, chatID, fileName string, data []byte, caption string) error
 	// Download devolve o conteúdo de um arquivo recebido.
 	Download(ctx context.Context, media *Media) ([]byte, error)
 }

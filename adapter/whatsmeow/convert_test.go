@@ -103,3 +103,20 @@ func TestMentions(t *testing.T) {
 		t.Error("found a mention of someone else")
 	}
 }
+
+func TestIsOwnChat(t *testing.T) {
+	phone := types.JID{User: "5500000000001", Device: 12, Server: types.DefaultUserServer}
+	lid := types.JID{User: "123", Device: 12, Server: types.HiddenUserServer}
+	for chat, want := range map[types.JID]bool{
+		types.NewJID("5500000000001", types.DefaultUserServer): true,
+		types.NewJID("123", types.HiddenUserServer):            true,
+		types.NewJID("5500000000002", types.DefaultUserServer): false,
+		types.NewJID("123", types.DefaultUserServer):           false, // mesmo número, mas não é o LID
+		types.NewJID("5500000000001", types.GroupServer):       false,
+		{}: false,
+	} {
+		if got := isOwnChat(chat, phone, lid); got != want {
+			t.Errorf("%q: got %v, want %v", chat, got, want)
+		}
+	}
+}

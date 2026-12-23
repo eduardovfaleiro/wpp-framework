@@ -37,13 +37,13 @@ func (f *Framework) Run(ctx context.Context, reply func(context.Context, []Messa
 		if text == "" { // o agente preferiu não responder
 			return
 		}
-		if err := f.engine.Send(ctx, chatID, text); err != nil {
+		if err := f.engine.SendText(ctx, chatID, text); err != nil {
 			log.Printf("send to %s: %v", chatID, err)
 		}
 	})
 
 	return f.engine.Listen(ctx, func(msg Message) {
-		if msg.FromMe {
+		if msg.FromMe && !msg.OwnChat { // o dono da conta falando com outra pessoa
 			return
 		}
 		f.keep(msg)

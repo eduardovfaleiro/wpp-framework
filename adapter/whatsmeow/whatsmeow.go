@@ -2,9 +2,12 @@
 package whatsmeow
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
+	"mime"
+	"path/filepath"
 
 	"go.mau.fi/whatsmeow"
 	"go.mau.fi/whatsmeow/proto/waE2E"
@@ -114,13 +117,56 @@ func (e *Engine) pair(ctx context.Context, qr <-chan whatsmeow.QRChannelItem) er
 	}
 }
 
-// Send envia uma mensagem de texto a um chat.
-func (e *Engine) Send(ctx context.Context, chatID, text string) error {
+// SendText envia uma mensagem de texto a um chat.
+func (e *Engine) SendText(ctx context.Context, chatID, text string) error {
+	chat, err := parseChat(chatID)
+	if err != nil {
+		return err
+	}
+	return e.send(ctx, chat, &waE2E.Message{Conversation: proto.String(text)})
+}
+
+// SendDocument envia um arquivo com uma legenda, que pode ser vazia. O tipo do
+// arquivo vem da extensão de fileName.
+func (e *Engine) SendDocument(ctx context.Context, chatID, fileName string, data []byte, caption string) error {
+	chat, err := parseChat(chatID)
+	if err != nil {
+		return err
+	}
+	// O arquivo sobe primeiro; a mensagem só aponta para ele.
+	upload, err := e.client.Upload(ctx, data, whatsmeow.MediaDocument)
+	if err != nil {
+		return fmt.Errorf("upload document: %w", err)
+	}
+	return e.send(ctx, chat, &waE2E.Message{DocumentMessage: &waE2E.DocumentMessage{
+		URL:           proto.String(upload.URL),
+		DirectPath:    proto.String(upload.DirectPath),
+		MediaKey:      upload.MediaKey,
+		FileEncSHA256: upload.FileEncSHA256,
+		FileSHA256:    upload.FileSHA256,
+		FileLength:    proto.Uint64(upload.FileLength),
+		Mimetype:      proto.String(mimeType(fileName)),
+		FileName:      proto.String(fileName),
+		Title:         proto.String(fileName),
+		Caption:       proto.String(caption),
+	}})
+}
+
+// mimeType descobre o tipo do arquivo pela extensão.
+func mimeType(fileName string) string {
+	return cmp.Or(mime.TypeByExtension(filepath.Ext(fileName)), "application/octet-stream")
+}
+
+func parseChat(chatID string) (types.JID, error) {
 	chat, err := types.ParseJID(chatID)
 	if err != nil || chat.User == "" {
-		return fmt.Errorf("%w: invalid chat ID %q", wpp.ErrSendRefused, chatID)
+		return types.JID{}, fmt.Errorf("%w: invalid chat ID %q", wpp.ErrSendRefused, chatID)
 	}
-	_, err = e.client.SendMessage(ctx, chat, &waE2E.Message{Conversation: proto.String(text)})
+	return chat, nil
+}
+
+func (e *Engine) send(ctx context.Context, chat types.JID, msg *waE2E.Message) error {
+	_, err := e.client.SendMessage(ctx, chat, msg)
 	if errors.Is(err, whatsmeow.ErrNotInGroup) || errors.Is(err, whatsmeow.ErrGroupNotFound) {
 		return fmt.Errorf("%w: %w", wpp.ErrSendRefused, err)
 	}

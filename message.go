@@ -11,6 +11,7 @@ type Message struct {
 	Text       string // texto, ou a legenda da mídia
 	IsGroup    bool
 	FromMe     bool
+	OwnChat    bool // conversa da conta conectada com ela mesma
 	MentionsMe bool // alguém marcou a conta conectada com @
 	SentAt     time.Time
 	Media      *Media // nil quando não há arquivo

@@ -23,8 +23,17 @@ func (e *Engine) toMessage(ctx context.Context, evt *events.Message) wpp.Message
 	}
 	if own := e.client.Store; own.ID != nil {
 		m.MentionsMe = mentions(evt.Message, own.ID.User, own.GetLID().User)
+		m.OwnChat = isOwnChat(evt.Info.Chat, *own.ID, own.GetLID())
 	}
 	return m
+}
+
+// isOwnChat diz se o chat é o da conta com ela mesma (pelo telefone ou pelo LID).
+func isOwnChat(chat, phone, lid types.JID) bool {
+	if chat.User == "" {
+		return false
+	}
+	return chat.ToNonAD() == phone.ToNonAD() || chat.ToNonAD() == lid.ToNonAD()
 }
 
 // phoneFor troca um LID pelo telefone, quando o aparelho o conhece.

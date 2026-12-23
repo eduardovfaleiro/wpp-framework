@@ -24,8 +24,13 @@ func (terminal) Listen(ctx context.Context, handle func(wpp.Message)) error {
 	return ctx.Err()
 }
 
-func (terminal) Send(ctx context.Context, chatID, text string) error {
+func (terminal) SendText(ctx context.Context, chatID, text string) error {
 	fmt.Println("AGENT:", text)
+	return nil
+}
+
+func (terminal) SendDocument(ctx context.Context, chatID, fileName string, data []byte, caption string) error {
+	fmt.Printf("AGENT: [file %s, %d bytes] %s\n", fileName, len(data), caption)
 	return nil
 }
 

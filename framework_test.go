@@ -22,12 +22,34 @@ func (e *fakeEngine) Listen(ctx context.Context, handle func(Message)) error {
 	return ctx.Err()
 }
 
-func (e *fakeEngine) Send(_ context.Context, chatID, text string) error {
+func (e *fakeEngine) SendText(_ context.Context, chatID, text string) error {
 	e.sent <- chatID + ": " + text
 	return nil
 }
 
+func (e *fakeEngine) SendDocument(context.Context, string, string, []byte, string) error { return nil }
+
 func (e *fakeEngine) Download(context.Context, *Media) ([]byte, error) { return nil, nil }
+
+func TestRunAnswersOwnerInOwnChat(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		engine := &fakeEngine{sent: make(chan string, 10), incoming: []Message{
+			{ChatID: "ana", Text: "to someone else", FromMe: true},
+			{ChatID: "me", Text: "to myself", FromMe: true, OwnChat: true},
+		}}
+		ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
+		defer cancel()
+
+		New(engine).Run(ctx, func(context.Context, []Message) (string, error) { return "ok", nil })
+
+		if len(engine.sent) != 1 {
+			t.Fatalf("sent %d messages, want 1", len(engine.sent))
+		}
+		if got := <-engine.sent; got != "me: ok" {
+			t.Fatalf("got %q, want the answer in the own chat", got)
+		}
+	})
+}
 
 func TestRunAnswersOnceForMessagesInSequence(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {

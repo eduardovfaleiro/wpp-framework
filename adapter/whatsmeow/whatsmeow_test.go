@@ -37,8 +37,23 @@ func TestListenWithoutPairingNeedsOnQR(t *testing.T) {
 func TestSendToInvalidChatIsRefused(t *testing.T) {
 	e := newEngine(t, filepath.Join(t.TempDir(), "session.db"))
 	for _, chatID := range []string{"", "not-a-chat", "a.b.c@s.whatsapp.net"} {
-		if err := e.Send(context.Background(), chatID, "hi"); !errors.Is(err, wpp.ErrSendRefused) {
-			t.Errorf("%q: got %v, want ErrSendRefused", chatID, err)
+		if err := e.SendText(context.Background(), chatID, "hi"); !errors.Is(err, wpp.ErrSendRefused) {
+			t.Errorf("text to %q: got %v, want ErrSendRefused", chatID, err)
+		}
+		if err := e.SendDocument(context.Background(), chatID, "a.pdf", nil, ""); !errors.Is(err, wpp.ErrSendRefused) {
+			t.Errorf("document to %q: got %v, want ErrSendRefused", chatID, err)
+		}
+	}
+}
+
+func TestMimeType(t *testing.T) {
+	for name, want := range map[string]string{
+		"report.pdf":  "application/pdf",
+		"photo.JPG":   "image/jpeg",
+		"noextension": "application/octet-stream",
+	} {
+		if got := mimeType(name); got != want {
+			t.Errorf("%s: got %s, want %s", name, got, want)
 		}
 	}
 }

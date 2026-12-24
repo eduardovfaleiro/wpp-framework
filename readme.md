@@ -67,7 +67,7 @@ Quem chama o agente diretamente passa na frente das conversas que ele apenas aco
 
 ## Referência de escala
 
-A ideia nasce de um projeto real, em que um agente acompanha cerca de 200 grupos ao mesmo tempo. O framework precisa dar conta de um cenário como esse.
+O framework deve dar conta de um agente que acompanha centenas de conversas ao mesmo tempo.
 
 ## Fora do escopo
 

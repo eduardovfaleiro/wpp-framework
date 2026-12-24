@@ -30,7 +30,7 @@ func main() {
 
 	fmt.Println("Send a few messages to yourself on WhatsApp, then wait 5 seconds. Send \"file\" to get a document. Ctrl+C to stop.")
 
-	app := wpp.New(engine)
+	app := wpp.New(engine, wpp.Config{})
 	if err := app.Run(ctx, agent{engine}.reply); err != nil && !errors.Is(err, context.Canceled) {
 		log.Fatal(err)
 	}

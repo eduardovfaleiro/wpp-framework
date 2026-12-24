@@ -16,7 +16,7 @@ func main() {
 
 	fmt.Println("Type a few messages in a row, then wait 5 seconds. Ctrl+C to stop.")
 
-	app := wpp.New(terminal{}) // para usar o WhatsApp, só esta linha muda
+	app := wpp.New(terminal{}, wpp.Config{}) // para usar o WhatsApp, só esta linha muda
 	app.Run(ctx, reply)
 }
 

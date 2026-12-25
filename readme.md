@@ -58,11 +58,12 @@ framework.Run(ctx, func(ctx context.Context, messages []wpp.Message) (string, er
 })
 ```
 
-Dois exemplos para rodar:
+Três exemplos para rodar:
 
 ```bash
 go run ./examples/basic     # no terminal, sem WhatsApp
 go run ./examples/whatsapp  # no WhatsApp real; só responde na conversa com você mesmo e com TEST_PHONE
+go run ./examples/ai        # o mesmo, com uma IA local pelo Ollama
 ```
 
 ## O caminho de uma mensagem

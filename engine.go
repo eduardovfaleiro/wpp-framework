@@ -21,6 +21,9 @@ type Engine interface {
 	SendText(ctx context.Context, chatID, text string) error
 	// SendDocument envia um arquivo com uma legenda, que pode ser vazia.
 	SendDocument(ctx context.Context, chatID, fileName string, data []byte, caption string) error
+	// SetTyping liga ou desliga o "digitando..." do chat. Ele pode sumir sozinho depois
+	// de alguns segundos; quem renova é o Framework.
+	SetTyping(ctx context.Context, chatID string, typing bool) error
 	// Download devolve o conteúdo de um arquivo recebido, ou ErrFileTooLarge.
 	Download(ctx context.Context, media *Media) ([]byte, error)
 }

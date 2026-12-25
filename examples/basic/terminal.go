@@ -34,6 +34,10 @@ func (terminal) SendDocument(ctx context.Context, chatID, fileName string, data 
 	return nil
 }
 
+func (terminal) SetTyping(ctx context.Context, chatID string, typing bool) error {
+	return nil // o terminal não mostra "digitando..."
+}
+
 func (terminal) Download(ctx context.Context, media *wpp.Media) ([]byte, error) {
 	return nil, errors.New("the terminal has no files")
 }

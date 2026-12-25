@@ -1,5 +1,6 @@
 // Este programa é um agente no WhatsApp real. Por segurança, ele só responde na
-// conversa da conta com ela mesma.
+// conversa da conta com ela mesma e, se TEST_PHONE estiver definida, na conversa
+// privada com aquele número (só dígitos, com código do país).
 package main
 
 import (
@@ -9,6 +10,7 @@ import (
 	"log"
 	"os"
 	"os/signal"
+	"time"
 
 	"github.com/mdp/qrterminal/v3"
 
@@ -56,9 +58,13 @@ type agent struct {
 
 // reply é o cérebro do agente. Aqui entraria a IA.
 func (a agent) reply(ctx context.Context, messages []wpp.Message) (string, error) {
-	if !messages[0].OwnChat {
+	if !allowed(messages[0]) {
 		return "", nil // vazio = fica quieto
 	}
+
+	stop := a.app.Typing(ctx, messages[0].ChatID)
+	defer stop()
+	time.Sleep(3 * time.Second) // finge pensar; uma IA de verdade também demora
 
 	text := fmt.Sprintf("I got %d messages together:", len(messages))
 	for _, msg := range messages {
@@ -78,4 +84,10 @@ func (a agent) reply(ctx context.Context, messages []wpp.Message) (string, error
 	}
 	fmt.Println(text)
 	return text, nil
+}
+
+// allowed diz se o agente pode responder a esta mensagem.
+func allowed(msg wpp.Message) bool {
+	phone := os.Getenv("TEST_PHONE")
+	return msg.OwnChat || phone != "" && !msg.IsGroup && msg.SenderID == phone+"@s.whatsapp.net"
 }

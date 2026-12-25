@@ -43,6 +43,9 @@ func TestSendToInvalidChatIsRefused(t *testing.T) {
 		if err := e.SendDocument(context.Background(), chatID, "a.pdf", nil, ""); !errors.Is(err, wpp.ErrSendRefused) {
 			t.Errorf("document to %q: got %v, want ErrSendRefused", chatID, err)
 		}
+		if err := e.SetTyping(context.Background(), chatID, true); !errors.Is(err, wpp.ErrSendRefused) {
+			t.Errorf("typing in %q: got %v, want ErrSendRefused", chatID, err)
+		}
 	}
 }
 

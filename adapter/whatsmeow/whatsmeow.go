@@ -171,6 +171,20 @@ func (e *Engine) SendDocument(ctx context.Context, chatID, fileName string, data
 	}})
 }
 
+// SetTyping liga ou desliga o "digitando..." do chat. Não espera a conexão voltar: um
+// aviso atrasado não serve para nada.
+func (e *Engine) SetTyping(ctx context.Context, chatID string, typing bool) error {
+	chat, err := parseChat(chatID)
+	if err != nil {
+		return err
+	}
+	state := types.ChatPresencePaused
+	if typing {
+		state = types.ChatPresenceComposing
+	}
+	return e.client.SendChatPresence(ctx, chat, state, types.ChatPresenceMediaText)
+}
+
 // mimeType descobre o tipo do arquivo pela extensão.
 func mimeType(fileName string) string {
 	return cmp.Or(mime.TypeByExtension(filepath.Ext(fileName)), "application/octet-stream")

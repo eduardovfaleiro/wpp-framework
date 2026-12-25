@@ -62,7 +62,7 @@ Dois exemplos para rodar:
 
 ```bash
 go run ./examples/basic     # no terminal, sem WhatsApp
-go run ./examples/whatsapp  # no WhatsApp real; só responde na conversa com você mesmo
+go run ./examples/whatsapp  # no WhatsApp real; só responde na conversa com você mesmo e com TEST_PHONE
 ```
 
 ## O caminho de uma mensagem
@@ -92,6 +92,16 @@ Tudo é opcional em `wpp.Config`:
 | `OnMessage` | Função chamada a cada mensagem que chega | nenhuma |
 | `Store` | Onde guardar as mensagens até a resposta | só na memória |
 
+## "Digitando..."
+
+Chame `framework.Typing` dentro da `reply`, depois de decidir que vai responder. Ele se renova sozinho até o `stop`:
+
+```go
+stop := framework.Typing(ctx, messages[0].ChatID)
+defer stop()
+return askMyAI(ctx, messages)
+```
+
 ## Arquivos
 
 Para enviar, use `framework.SendDocument` dentro da `reply`. Enviar direto pelo motor também funciona, mas não respeita a pausa dos grupos nem tenta de novo.
@@ -120,7 +130,7 @@ O whatsmeow não é um cliente oficial, e o WhatsApp pode banir o número. O rit
 
 ## Ainda não tem
 
-- "digitando...", reações, e nome e participantes do grupo;
+- reações, e nome e participantes do grupo;
 - prioridade para quem chama o agente diretamente;
 - outros motores, como o WAHA.
 

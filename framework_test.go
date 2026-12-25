@@ -32,6 +32,8 @@ func (e *fakeEngine) SendText(_ context.Context, chatID, text string) error {
 
 func (e *fakeEngine) SendDocument(context.Context, string, string, []byte, string) error { return nil }
 
+func (e *fakeEngine) SetTyping(context.Context, string, bool) error { return nil }
+
 func (e *fakeEngine) Download(context.Context, *Media) ([]byte, error) { return nil, nil }
 
 func TestRunAnswersOwnerInOwnChat(t *testing.T) {

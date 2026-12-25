@@ -13,7 +13,8 @@ var ErrSendRefused = errors.New("whatsapp refused the message")
 // ErrFileTooLarge indica que o arquivo passa do limite de download do motor.
 var ErrFileTooLarge = errors.New("file too large")
 
-// Engine recebe e envia mensagens do WhatsApp.
+// Engine recebe e envia mensagens do WhatsApp. Os envios e o Download podem ser
+// chamados por vários chats ao mesmo tempo.
 type Engine interface {
 	// Listen conecta e chama handle a cada mensagem, até ctx ser cancelado.
 	Listen(ctx context.Context, handle func(Message)) error

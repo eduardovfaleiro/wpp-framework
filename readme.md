@@ -135,4 +135,6 @@ O whatsmeow não é um cliente oficial, e o WhatsApp pode banir o número. O rit
 - prioridade para quem chama o agente diretamente;
 - outros motores, como o WAHA.
 
+A comparação com o projeto que deu origem ao framework, incluindo o que ainda falta, está em [diferencas.md](diferencas.md).
+
 A interface ainda pode mudar até a `v1.0.0`.

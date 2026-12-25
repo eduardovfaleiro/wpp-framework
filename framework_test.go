@@ -146,3 +146,58 @@ func TestRunAnswersChatThatNeverGoesQuiet(t *testing.T) {
 		})
 	}
 }
+
+func TestRunCallsOnMessageBeforeReply(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		engine := &fakeEngine{sent: make(chan string, 10), incoming: []Message{
+			{ChatID: "ana", Text: "audio"},
+			{ChatID: "bia", Text: "hi"},
+		}}
+		ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
+		defer cancel()
+
+		start := time.Now()
+		cfg := Config{OnMessage: func(_ context.Context, msg *Message) {
+			if msg.Text == "audio" {
+				time.Sleep(20 * time.Second) // uma transcrição lenta
+				msg.Text = "transcribed"
+			}
+		}}
+		New(engine, cfg).Run(ctx, func(_ context.Context, messages []Message) (string, error) {
+			return messages[0].Text + " after " + time.Since(start).String(), nil
+		})
+
+		if len(engine.sent) != 2 {
+			t.Fatalf("sent %d messages, want 2", len(engine.sent))
+		}
+		// A bia escreveu no segundo 1 e não espera a transcrição da ana.
+		if got, want := <-engine.sent, "bia: hi after 6s"; got != want {
+			t.Errorf("got %q, want %q", got, want)
+		}
+		if got, want := <-engine.sent, "ana: transcribed after 20s"; got != want {
+			t.Errorf("got %q, want %q", got, want)
+		}
+	})
+}
+
+func TestRunSpacesAnswersFromDifferentChats(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		start := time.Now()
+		engine := &fakeEngine{sent: make(chan string, 10), incoming: []Message{{ChatID: "ana"}, {ChatID: "bia"}}}
+		ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
+		defer cancel()
+
+		cfg := Config{MinSendGap: 20 * time.Second, MaxSendGap: 20 * time.Second}
+		go New(engine, cfg).Run(ctx, func(context.Context, []Message) (string, error) { return "ok", nil })
+
+		<-engine.sent
+		if at := time.Since(start); at != 5*time.Second {
+			t.Errorf("first answer after %v, want 5s", at)
+		}
+		<-engine.sent
+		if at := time.Since(start); at != 25*time.Second {
+			t.Errorf("second answer after %v, want 25s", at)
+		}
+		<-ctx.Done()
+	})
+}

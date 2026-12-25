@@ -31,14 +31,15 @@ func main() {
 	fmt.Println("Send a few messages to yourself on WhatsApp, then wait 5 seconds. Send \"file\" to get a document. Ctrl+C to stop.")
 
 	app := wpp.New(engine, wpp.Config{})
-	if err := app.Run(ctx, agent{engine}.reply); err != nil && !errors.Is(err, context.Canceled) {
+	if err := app.Run(ctx, agent{engine, app}.reply); err != nil && !errors.Is(err, context.Canceled) {
 		log.Fatal(err)
 	}
 }
 
 // agent guarda o que a reply precisa para trabalhar.
 type agent struct {
-	engine wpp.Engine
+	engine wpp.Engine     // para baixar arquivos
+	app    *wpp.Framework // para enviar, no ritmo certo
 }
 
 // reply é o cérebro do agente. Aqui entraria a IA.
@@ -50,7 +51,7 @@ func (a agent) reply(ctx context.Context, messages []wpp.Message) (string, error
 	text := fmt.Sprintf("I got %d messages together:", len(messages))
 	for _, msg := range messages {
 		if msg.Text == "file" {
-			return "", a.engine.SendDocument(ctx, msg.ChatID, "test.txt", []byte("It works!"), "Here is your file")
+			return "", a.app.SendDocument(ctx, msg.ChatID, "test.txt", []byte("It works!"), "Here is your file")
 		}
 		if msg.Media != nil { // veio um arquivo junto
 			data, err := a.engine.Download(ctx, msg.Media)

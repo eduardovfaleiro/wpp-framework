@@ -9,6 +9,7 @@ import (
 	"mime"
 	"net/http"
 	"path/filepath"
+	"time"
 
 	"go.mau.fi/whatsmeow"
 	"go.mau.fi/whatsmeow/proto/waE2E"
@@ -36,7 +37,13 @@ type Config struct {
 	MaxFileSize uint64
 }
 
-const defaultMaxFileSize = 64 << 20 // 64 MB
+const (
+	defaultMaxFileSize = 64 << 20 // 64 MB
+	// connectionWait é quanto esperar a conexão voltar antes de desistir.
+	connectionWait = 30 * time.Second
+)
+
+var errNotConnected = errors.New("not connected to whatsapp")
 
 // Engine recebe e envia mensagens do WhatsApp pelo whatsmeow.
 type Engine struct {
@@ -142,6 +149,9 @@ func (e *Engine) SendDocument(ctx context.Context, chatID, fileName string, data
 	if err != nil {
 		return err
 	}
+	if !e.client.WaitForConnection(connectionWait) {
+		return errNotConnected
+	}
 	// O arquivo sobe primeiro; a mensagem só aponta para ele.
 	upload, err := e.client.Upload(ctx, data, whatsmeow.MediaDocument)
 	if err != nil {
@@ -175,6 +185,9 @@ func parseChat(chatID string) (types.JID, error) {
 }
 
 func (e *Engine) send(ctx context.Context, chat types.JID, msg *waE2E.Message) error {
+	if !e.client.WaitForConnection(connectionWait) {
+		return errNotConnected
+	}
 	_, err := e.client.SendMessage(ctx, chat, msg)
 	if errors.Is(err, whatsmeow.ErrNotInGroup) || errors.Is(err, whatsmeow.ErrGroupNotFound) {
 		return fmt.Errorf("%w: %w", wpp.ErrSendRefused, err)
@@ -197,6 +210,9 @@ func (e *Engine) Download(ctx context.Context, media *wpp.Media) ([]byte, error)
 	}
 	if inner := msg.GetDocumentWithCaptionMessage().GetMessage(); inner != nil {
 		msg = inner
+	}
+	if !e.client.WaitForConnection(connectionWait) {
+		return nil, errNotConnected
 	}
 	data, err := e.client.DownloadAny(ctx, msg)
 	if _, tooLarge := errors.AsType[*http.MaxBytesError](err); tooLarge {

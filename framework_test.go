@@ -3,6 +3,7 @@ package wpp
 import (
 	"context"
 	"strconv"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"testing/synctest"
@@ -180,24 +181,27 @@ func TestRunCallsOnMessageBeforeReply(t *testing.T) {
 	})
 }
 
-func TestRunSpacesAnswersFromDifferentChats(t *testing.T) {
+func TestSendPausesOnlyBetweenGroups(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
+		engine := &fakeEngine{sent: make(chan string, 10)}
+		f := New(engine, Config{MinSendGap: 20 * time.Second, MaxSendGap: 20 * time.Second})
 		start := time.Now()
-		engine := &fakeEngine{sent: make(chan string, 10), incoming: []Message{{ChatID: "ana"}, {ChatID: "bia"}}}
-		ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
-		defer cancel()
-
-		cfg := Config{MinSendGap: 20 * time.Second, MaxSendGap: 20 * time.Second}
-		go New(engine, cfg).Run(ctx, func(context.Context, []Message) (string, error) { return "ok", nil })
-
-		<-engine.sent
-		if at := time.Since(start); at != 5*time.Second {
-			t.Errorf("first answer after %v, want 5s", at)
+		var sends sync.WaitGroup
+		for _, chatID := range []string{"a@g.us", "b@g.us", "ana", "bia"} {
+			sends.Go(func() {
+				if err := f.SendText(t.Context(), chatID, "ok"); err != nil {
+					t.Error(err)
+				}
+				want := time.Duration(0)
+				if chatID == "b@g.us" { // só o segundo grupo espera
+					want = 20 * time.Second
+				}
+				if at := time.Since(start); at != want {
+					t.Errorf("%s: sent after %v, want %v", chatID, at, want)
+				}
+			})
+			synctest.Wait()
 		}
-		<-engine.sent
-		if at := time.Since(start); at != 25*time.Second {
-			t.Errorf("second answer after %v, want 25s", at)
-		}
-		<-ctx.Done()
+		sends.Wait()
 	})
 }

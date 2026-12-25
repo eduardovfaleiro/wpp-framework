@@ -4,6 +4,7 @@ import (
 	"log"
 	"runtime/debug"
 	"sync"
+	"time"
 )
 
 // queue executa as tarefas de cada chat uma por vez e em ordem. Chats diferentes
@@ -13,6 +14,8 @@ type queue struct {
 	// waiting guarda as tarefas na fila de cada chat. Enquanto a chave existe, há
 	// uma goroutine cuidando do chat.
 	waiting map[string][]func()
+	working sync.WaitGroup // uma por chat em andamento
+	closed  bool
 }
 
 func newQueue() *queue {
@@ -20,13 +23,35 @@ func newQueue() *queue {
 }
 
 // add põe a tarefa no fim da fila do chat e volta na hora, sem esperar por ela.
+// Depois de close, a tarefa é ignorada.
 func (q *queue) add(chatID string, task func()) {
 	q.mu.Lock()
 	defer q.mu.Unlock()
+	if q.closed {
+		return
+	}
 	tasks, working := q.waiting[chatID]
 	q.waiting[chatID] = append(tasks, task)
 	if !working {
-		go q.work(chatID)
+		q.working.Go(func() { q.work(chatID) })
+	}
+}
+
+// close para de aceitar tarefas e espera as que já entraram, no máximo por timeout.
+func (q *queue) close(timeout time.Duration) {
+	q.mu.Lock()
+	q.closed = true
+	q.mu.Unlock()
+
+	done := make(chan struct{})
+	go func() {
+		q.working.Wait()
+		close(done)
+	}()
+	select {
+	case <-done:
+	case <-time.After(timeout):
+		log.Printf("some chats did not finish in %v", timeout)
 	}
 }
 

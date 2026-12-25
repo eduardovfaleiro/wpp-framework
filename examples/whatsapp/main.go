@@ -13,6 +13,7 @@ import (
 	"github.com/mdp/qrterminal/v3"
 
 	wpp "github.com/eduardovfaleiro/wpp-framework"
+	"github.com/eduardovfaleiro/wpp-framework/adapter/redis"
 	"github.com/eduardovfaleiro/wpp-framework/adapter/whatsmeow"
 )
 
@@ -28,10 +29,21 @@ func main() {
 		log.Fatal(err)
 	}
 
+	// Com REDIS_ADDR, as mensagens sem resposta sobrevivem a uma queda do programa.
+	var cfg wpp.Config
+	if addr := os.Getenv("REDIS_ADDR"); addr != "" {
+		store, err := redis.New(ctx, redis.Config{Addr: addr})
+		if err != nil {
+			log.Fatal(err)
+		}
+		defer store.Close()
+		cfg.Store = store
+	}
+
 	fmt.Println("Send a few messages to yourself on WhatsApp, then wait 5 seconds. Send \"file\" to get a document. Ctrl+C to stop.")
 
-	app := wpp.New(engine, wpp.Config{})
-	if err := app.Run(ctx, agent{engine, app}.reply); err != nil && !errors.Is(err, context.Canceled) {
+	framework := wpp.New(engine, cfg)
+	if err := framework.Run(ctx, agent{engine, framework}.reply); err != nil && !errors.Is(err, context.Canceled) {
 		log.Fatal(err)
 	}
 }

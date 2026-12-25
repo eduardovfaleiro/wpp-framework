@@ -6,8 +6,8 @@ import (
 	"time"
 )
 
-// pacer dita o ritmo dos envios: um por vez, por ordem de chegada e com uma pausa
-// entre eles. Isso reduz o risco de o WhatsApp banir o número.
+// pacer dita o ritmo dos envios nos grupos: um por vez, por ordem de chegada e com
+// uma pausa entre eles. Isso reduz o risco de o WhatsApp banir o número.
 type pacer struct {
 	minGap time.Duration
 	maxGap time.Duration

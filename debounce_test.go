@@ -12,10 +12,10 @@ import (
 func TestDebouncerGroupsBursts(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		var fired atomic.Int32
-		d := NewDebouncer(5*time.Second, func(string) { fired.Add(1) })
+		d := newDebouncer(5*time.Second, func(string) { fired.Add(1) })
 
 		for range 5 {
-			d.Touch("chat")
+			d.touch("chat")
 			time.Sleep(2 * time.Second)
 		}
 		synctest.Wait()
@@ -28,7 +28,7 @@ func TestDebouncerGroupsBursts(t *testing.T) {
 		if n := fired.Load(); n != 1 {
 			t.Fatalf("fired %d times, want 1", n)
 		}
-		if n := d.Pending(); n != 0 {
+		if n := d.pending(); n != 0 {
 			t.Fatalf("%d keys still pending", n)
 		}
 	})
@@ -37,11 +37,11 @@ func TestDebouncerGroupsBursts(t *testing.T) {
 func TestDebouncerCancelKeepsOtherKeys(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		fired := make(chan string, 2)
-		d := NewDebouncer(5*time.Second, func(key string) { fired <- key })
+		d := newDebouncer(5*time.Second, func(key string) { fired <- key })
 
-		d.Touch("a")
-		d.Touch("b")
-		d.Cancel("a")
+		d.touch("a")
+		d.touch("b")
+		d.cancel("a")
 
 		time.Sleep(10 * time.Second)
 		synctest.Wait()
@@ -57,10 +57,10 @@ func TestDebouncerCancelKeepsOtherKeys(t *testing.T) {
 func TestDebouncerMaxFiresWithoutAPause(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		var fired atomic.Int32
-		d := NewDebouncerMax(5*time.Second, 11*time.Second, func(string) { fired.Add(1) })
+		d := newDebouncerMax(5*time.Second, 11*time.Second, func(string) { fired.Add(1) })
 
 		for range 10 { // 20 segundos sem nenhuma pausa de 5
-			d.Touch("chat")
+			d.touch("chat")
 			time.Sleep(2 * time.Second)
 		}
 		synctest.Wait()
@@ -79,9 +79,9 @@ func TestDebouncerMaxFiresWithoutAPause(t *testing.T) {
 func TestDebouncerMaxShorterThanDelayIsIgnored(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		var fired atomic.Int32
-		d := NewDebouncerMax(5*time.Second, time.Second, func(string) { fired.Add(1) })
+		d := newDebouncerMax(5*time.Second, time.Second, func(string) { fired.Add(1) })
 
-		d.Touch("chat")
+		d.touch("chat")
 		time.Sleep(4 * time.Second)
 		synctest.Wait()
 		if fired.Load() != 0 {

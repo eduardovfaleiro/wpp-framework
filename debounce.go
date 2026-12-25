@@ -5,10 +5,10 @@ import (
 	"time"
 )
 
-// Debouncer chama fire(key) quando key fica em silêncio por delay. Cada Touch
-// reinicia a espera. Com um teto (NewDebouncerMax), dispara também para um chat
+// debouncer chama fire(key) quando key fica em silêncio por delay. Cada touch
+// reinicia a espera. Com um teto (newDebouncerMax), dispara também para um chat
 // que nunca fica em silêncio.
-type Debouncer struct {
+type debouncer struct {
 	delay   time.Duration
 	maxWait time.Duration // 0 = sem teto
 	fire    func(key string)
@@ -23,21 +23,21 @@ type pendingFire struct {
 	first time.Time // quando a espera começou
 }
 
-func NewDebouncer(delay time.Duration, fire func(key string)) *Debouncer {
-	return NewDebouncerMax(delay, 0, fire)
+func newDebouncer(delay time.Duration, fire func(key string)) *debouncer {
+	return newDebouncerMax(delay, 0, fire)
 }
 
-// NewDebouncerMax dispara delay depois do último Touch, mas no máximo maxWait
+// newDebouncerMax dispara delay depois do último touch, mas no máximo maxWait
 // depois do primeiro. Um maxWait menor que delay significa sem teto.
-func NewDebouncerMax(delay, maxWait time.Duration, fire func(key string)) *Debouncer {
+func newDebouncerMax(delay, maxWait time.Duration, fire func(key string)) *debouncer {
 	if maxWait < delay {
 		maxWait = 0
 	}
-	return &Debouncer{delay: delay, maxWait: maxWait, fire: fire, timers: map[string]*pendingFire{}}
+	return &debouncer{delay: delay, maxWait: maxWait, fire: fire, timers: map[string]*pendingFire{}}
 }
 
-// Touch registra atividade em key e reinicia a espera dela.
-func (d *Debouncer) Touch(key string) {
+// touch registra atividade em key e reinicia a espera dela.
+func (d *debouncer) touch(key string) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 
@@ -57,7 +57,7 @@ func (d *Debouncer) Touch(key string) {
 	p := &pendingFire{first: first}
 	p.timer = time.AfterFunc(wait, func() {
 		d.mu.Lock()
-		if d.timers[key] != p { // trocado por um Touch mais novo, ou cancelado
+		if d.timers[key] != p { // trocado por um touch mais novo, ou cancelado
 			d.mu.Unlock()
 			return
 		}
@@ -68,8 +68,8 @@ func (d *Debouncer) Touch(key string) {
 	d.timers[key] = p
 }
 
-// Cancel descarta a chamada pendente de key, se houver.
-func (d *Debouncer) Cancel(key string) {
+// cancel descarta a chamada pendente de key, se houver.
+func (d *debouncer) cancel(key string) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	if p, ok := d.timers[key]; ok {
@@ -78,8 +78,8 @@ func (d *Debouncer) Cancel(key string) {
 	}
 }
 
-// Pending devolve quantas chaves estão esperando.
-func (d *Debouncer) Pending() int {
+// pending devolve quantas chaves estão esperando.
+func (d *debouncer) pending() int {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	return len(d.timers)
